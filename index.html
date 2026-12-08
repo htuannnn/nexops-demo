@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NexOps AI - Hệ thống Tái cấu trúc Vận hành SME</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel để chạy JSX trực tiếp -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <!-- Google Fonts: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+    @keyframes slideIn {
+      from { transform: translateY(16px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .animate-toast { animation: slideIn 0.25s ease-out forwards; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo, useEffect } = React;
+
+    // --- BỘ ICON SVG TỐI GIẢN ---
+    const Icons = {
+      Sparkles: () => <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" /></svg>,
+      Dashboard: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" /></svg>,
+      Box: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>,
+      Users: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>,
+      Check: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>,
+      Alert: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>,
+      ArrowRight: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" /></svg>,
+      Plus: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" /></svg>,
+      Search: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>,
+      Bolt: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>,
+      Clock: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>,
+      CalendarOff: () => <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>,
+      LogIn: () => <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" /></svg>,
+      LogOut: () => <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" /></svg>
+    };
+
+    // --- DỮ LIỆU MẪU THỰC TẾ CHO DOANH NGHIỆP SME 20 NHÂN SỰ ---
+    const INITIAL_AI_SUGGESTIONS = [
+      {
+        id: 'ai-1',
+        tag: 'Kho vận & Chuỗi',
+        urgency: 'Ưu tiên cao',
+        title: 'Điều chuyển 80 sản phẩm Serum B5 từ Kho Tổng sang Chi nhánh Quận 1',
+        reason: 'Sức mua tại cửa hàng Q1 tăng 42% trong 3 ngày qua, dự báo hết hàng trong 18 giờ tới nếu không bổ sung.',
+        impact: 'Tránh mất ~28.5 triệu doanh thu',
+        done: false
+      },
+      {
+        id: 'ai-2',
+        tag: 'Sàn TMĐT (Shopee/TikTok)',
+        urgency: 'Tối ưu vốn',
+        title: 'Gom nhóm 120 bộ Kem chống nắng tồn chậm thành Combo Flash Sale',
+        reason: 'Tốc độ luân chuyển trên TikTok Shop giảm nhẹ; ghép combo với Sữa rửa mặt giúp xả hàng nhanh gấp 2.4 lần.',
+        impact: 'Giải phóng 45 triệu vốn lưu động',
+        done: false
+      },
+      {
+        id: 'ai-3',
+        tag: 'Nhân sự & Vận hành',
+        urgency: 'Cân bằng tải',
+        title: 'Luân chuyển 2 nhân sự CSKH sang hỗ trợ đóng gói khung 14h - 17h',
+        reason: 'Lượng đơn sàn TMĐT dồn cao điểm buổi chiều (tải kho đạt 96%), trong khi tỷ lệ tin nhắn CSKH đã được AI Bot xử lý 75%.',
+        impact: 'Giảm 40% thời gian giao đơn cho ĐVVC',
+        done: false
+      }
+    ];
+
+    const INITIAL_PRODUCTS = [
+      { id: 'SP01', name: 'Serum Phục Hồi B5 Hydra 30ml', category: 'Chăm sóc da', mainWarehouse: 420, ecom: 185, storeQ1: 12, storeQ3: 45, storeTD: 38, velocity: 'Rất nhanh', status: 'low_store', suggestMove: 80 },
+      { id: 'SP02', name: 'Kem Chống Nắng Kiềm Dầu SPF50+', category: 'Bảo vệ da', mainWarehouse: 610, ecom: 90, storeQ1: 65, storeQ3: 70, storeTD: 55, velocity: 'Chậm trên sàn', status: 'overstock', suggestMove: 0 },
+      { id: 'SP03', name: 'Sữa Rửa Mặt Dịu Nhẹ pH 5.5', category: 'Làm sạch', mainWarehouse: 350, ecom: 210, storeQ1: 52, storeQ3: 48, storeTD: 60, velocity: 'Ổn định', status: 'healthy', suggestMove: 0 },
+      { id: 'SP04', name: 'Nước Tẩy Trang Micellar 400ml', category: 'Làm sạch', mainWarehouse: 290, ecom: 24, storeQ1: 44, storeQ3: 39, storeTD: 41, velocity: 'Bùng nổ E-com', status: 'low_ecom', suggestMove: 120 },
+      { id: 'SP05', name: 'Mặt Nạ Cấp Ẩm Sinh Học (Hộp 5 miếng)', category: 'Chăm sóc da', mainWarehouse: 500, ecom: 140, storeQ1: 15, storeQ3: 18, storeTD: 50, velocity: 'Tăng tại chuỗi', status: 'low_store', suggestMove: 60 },
+      { id: 'SP06', name: 'Toner Cân Bằng Độ Ẩm Rau Má', category: 'Chăm sóc da', mainWarehouse: 180, ecom: 95, storeQ1: 35, storeQ3: 30, storeTD: 28, velocity: 'Ổn định', status: 'healthy', suggestMove: 0 }
+    ];
+
+    // status: 'working' | 'not_checked_in' | 'checked_out' | 'leave'
+    const INITIAL_EMPLOYEES = [
+      { id: 'NV01', name: 'Trần Minh Quân', role: 'Trưởng nhóm Vận hành E-com', dept: 'Vận hành E-com', shift: 'Hành chính (8h30 - 17h30)', workload: 82, kpi: 96, status: 'working', checkIn: '08:25', checkOut: null, leaveReason: '', aiNote: 'Phụ trách điều phối chiến dịch sàn' },
+      { id: 'NV02', name: 'Lê Thị Thu Hà', role: 'Chuyên viên Vận hành Shopee/TikTok', dept: 'Vận hành E-com', shift: 'Hành chính (8h30 - 17h30)', workload: 88, kpi: 94, status: 'working', checkIn: '08:28', checkOut: null, leaveReason: '', aiNote: 'Hiệu suất xử lý khuyến mãi cao' },
+      { id: 'NV03', name: 'Phạm Hoàng Nam', role: 'Chuyên viên Livestream & Content', dept: 'Vận hành E-com', shift: 'Ca chiều (13h00 - 21h00)', workload: 76, kpi: 91, status: 'not_checked_in', checkIn: null, checkOut: null, leaveReason: '', aiNote: 'Ca làm việc bắt đầu lúc 13:00' },
+      { id: 'NV04', name: 'Nguyễn Văn Hùng', role: 'Thủ kho Tổng & Điều phối chuỗi', dept: 'Kho vận', shift: 'Hành chính (8h00 - 17h00)', workload: 90, kpi: 95, status: 'working', checkIn: '07:55', checkOut: null, leaveReason: '', aiNote: 'Cần hỗ trợ thêm nhân lực giờ cao điểm' },
+      { id: 'NV05', name: 'Đặng Quốc Bảo', role: 'Nhân viên Đóng gói & Xuất nhập', dept: 'Kho vận', shift: 'Ca sáng (7h30 - 16h30)', workload: 94, kpi: 92, status: 'working', checkIn: '07:26', checkOut: null, leaveReason: '', aiNote: 'Đạt 145 đơn/ngày (vượt định mức 15%)' },
+      { id: 'NV06', name: 'Vũ Thị Mai Anh', role: 'Nhân viên Kiểm kê & Đóng gói', dept: 'Kho vận', shift: 'Ca chiều (13h00 - 21h30)', workload: 89, kpi: 90, status: 'not_checked_in', checkIn: null, checkOut: null, leaveReason: '', aiNote: 'Chuyên trách đơn hỏa tốc nội thành' },
+      { id: 'NV07', name: 'Bùi Thanh Tùng', role: 'Nhân viên Giao nhận & Luân chuyển', dept: 'Kho vận', shift: 'Linh hoạt theo tuyến chuỗi', workload: 80, kpi: 93, status: 'working', checkIn: '08:10', checkOut: null, leaveReason: '', aiNote: 'Đang giao hàng tuyến Q1 -> Q3' },
+      { id: 'NV08', name: 'Hoàng Ngọc Lan', role: 'Cửa hàng trưởng Chi nhánh Q1', dept: 'Bán hàng chuỗi', shift: 'Ca sáng (8h30 - 17h00)', workload: 85, kpi: 97, status: 'working', checkIn: '08:20', checkOut: null, leaveReason: '', aiNote: 'Doanh số dẫn đầu hệ thống chuỗi' },
+      { id: 'NV09', name: 'Đỗ Phương Thảo', role: 'Tư vấn bán hàng Chi nhánh Q1', dept: 'Bán hàng chuỗi', shift: 'Ca tối (14h00 - 22h00)', workload: 78, kpi: 89, status: 'not_checked_in', checkIn: null, checkOut: null, leaveReason: '', aiNote: 'Tỷ lệ up-sell combo đạt 34%' },
+      { id: 'NV10', name: 'Ngô Minh Triết', role: 'Cửa hàng trưởng Chi nhánh Q3', dept: 'Bán hàng chuỗi', shift: 'Ca sáng (8h30 - 17h00)', workload: 81, kpi: 92, status: 'working', checkIn: '08:29', checkOut: null, leaveReason: '', aiNote: 'Quản lý tồn kho cửa hàng chuẩn xác' },
+      { id: 'NV11', name: 'Phan Thùy Linh', role: 'Tư vấn bán hàng Chi nhánh Q3', dept: 'Bán hàng chuỗi', shift: 'Ca tối (14h00 - 22h00)', workload: 74, kpi: 88, status: 'leave', checkIn: null, checkOut: null, leaveReason: 'Nghỉ phép năm (Đã duyệt)', aiNote: 'AI đã gán Ngô Minh Triết hỗ trợ bàn giao ca' },
+      { id: 'NV12', name: 'Trịnh Quang Khải', role: 'Cửa hàng trưởng Chi nhánh Thủ Đức', dept: 'Bán hàng chuỗi', shift: 'Ca sáng (8h30 - 17h00)', workload: 83, kpi: 91, status: 'working', checkIn: '08:15', checkOut: null, leaveReason: '', aiNote: 'Tăng trưởng khách quay lại +18%' },
+      { id: 'NV13', name: 'Lý Gia Hân', role: 'Tư vấn bán hàng Chi nhánh Thủ Đức', dept: 'Bán hàng chuỗi', shift: 'Ca tối (14h00 - 22h00)', workload: 72, kpi: 87, status: 'not_checked_in', checkIn: null, checkOut: null, leaveReason: '', aiNote: 'Ổn định' },
+      { id: 'NV14', name: 'Võ Thị Kim Ngân', role: 'Trưởng nhóm CSKH & Hậu mãi', dept: 'CSKH & Hỗ trợ', shift: 'Hành chính (8h30 - 17h30)', workload: 68, kpi: 95, status: 'working', checkIn: '08:27', checkOut: null, leaveReason: '', aiNote: 'AI Bot đã giảm 60% câu hỏi lặp lại' },
+      { id: 'NV15', name: 'Dương Khánh Vy', role: 'Chuyên viên CSKH Đa kênh', dept: 'CSKH & Hỗ trợ', shift: 'Ca sáng (8h00 - 17h00)', workload: 62, kpi: 91, status: 'working', checkIn: '07:58', checkOut: null, leaveReason: '', aiNote: 'Sẵn sàng hỗ trợ điều phối đơn khi cần' },
+      { id: 'NV16', name: 'Châu Tấn Phát', role: 'Chuyên viên Xử lý đổi trả & Khiếu nại', dept: 'CSKH & Hỗ trợ', shift: 'Ca chiều (13h00 - 21h30)', workload: 65, kpi: 90, status: 'not_checked_in', checkIn: null, checkOut: null, leaveReason: '', aiNote: 'Sẵn sàng hỗ trợ đóng gói giờ cao điểm' },
+      { id: 'NV17', name: 'Hồ Bích Trâm', role: 'Kế toán Tổng hợp & Đối soát sàn', dept: 'Kế toán & Hành chính', shift: 'Hành chính (8h30 - 17h30)', workload: 84, kpi: 96, status: 'working', checkIn: '08:30', checkOut: null, leaveReason: '', aiNote: 'Tự động hóa 80% đối soát Shopee/TikTok' },
+      { id: 'NV18', name: 'Mai Xuân Trường', role: 'Kế toán Kho & Công nợ chuỗi', dept: 'Kế toán & Hành chính', shift: 'Hành chính (8h30 - 17h30)', workload: 79, kpi: 93, status: 'working', checkIn: '08:22', checkOut: null, leaveReason: '', aiNote: 'Ổn định' },
+      { id: 'NV19', name: 'Tạ Thanh Hương', role: 'Nhân sự & Hành chính tổng hợp', dept: 'Kế toán & Hành chính', shift: 'Hành chính (8h30 - 17h30)', workload: 75, kpi: 94, status: 'working', checkIn: '08:18', checkOut: null, leaveReason: '', aiNote: 'Theo dõi KPI & chấm công tự động' },
+      { id: 'NV20', name: 'Lâm Chí Vỹ', role: 'Chuyên viên Dữ liệu & Báo cáo AI', dept: 'Vận hành E-com', shift: 'Hành chính (8h30 - 17h30)', workload: 80, kpi: 95, status: 'working', checkIn: '08:29', checkOut: null, leaveReason: '', aiNote: 'Vận hành hệ thống báo cáo NexOps' }
+    ];
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('dashboard');
+      const [suggestions, setSuggestions] = useState(INITIAL_AI_SUGGESTIONS);
+      const [products, setProducts] = useState(INITIAL_PRODUCTS);
+      const [employees, setEmployees] = useState(INITIAL_EMPLOYEES);
+      const [toast, setToast] = useState(null);
+      const [currentTime, setCurrentTime] = useState('');
+
+      // Đồng hồ thời gian thực cho tính năng Check-in / Check-out
+      useEffect(() => {
+        const updateClock = () => {
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          setCurrentTime(`${hh}:${mm}`);
+        };
+        updateClock();
+        const timer = setInterval(updateClock, 15000);
+        return () => clearInterval(timer);
+      }, []);
+
+      // State cho Tab Kho vận
+      const [searchQuery, setSearchQuery] = useState('');
+      const [stockFilter, setStockFilter] = useState('all');
+      const [aiOptimized, setAiOptimized] = useState(false);
+
+      // State cho Tab Nhân sự
+      const [deptFilter, setDeptFilter] = useState('Tất cả');
+      const [attendanceFilter, setAttendanceFilter] = useState('all'); // 'all' | 'working' | 'not_checked_in' | 'leave'
+      const [scenario, setScenario] = useState('normal'); // 'normal' | 'megaday'
+      const [shiftApplied, setShiftApplied] = useState(false);
+
+      // Modals Nhân sự
+      const [showAddModal, setShowAddModal] = useState(false);
+      const [newEmp, setNewEmp] = useState({ name: '', role: '', dept: 'Kho vận', shift: 'Hành chính (8h30 - 17h30)' });
+
+      const [showLeaveModal, setShowLeaveModal] = useState(false);
+      const [leaveForm, setLeaveForm] = useState({ empId: 'NV05', type: 'Nghỉ phép năm', reason: '' });
+
+      const notify = (msg) => {
+        setToast(msg);
+        setTimeout(() => setToast(null), 4000);
+      };
+
+      // Thống kê chấm công thời gian thực
+      const attendanceStats = useMemo(() => {
+        const working = employees.filter(e => e.status === 'working').length;
+        const notCheckedIn = employees.filter(e => e.status === 'not_checked_in').length;
+        const checkedOut = employees.filter(e => e.status === 'checked_out').length;
+        const leave = employees.filter(e => e.status === 'leave').length;
+        return { working, notCheckedIn, checkedOut, leave };
+      }, [employees]);
+
+      // Xử lý Check-in
+      const handleCheckIn = (emp) => {
+        const nowStr = currentTime || '08:30';
+        setEmployees(prev => prev.map(e => e.id === emp.id ? {
+          ...e,
+          status: 'working',
+          checkIn: nowStr,
+          checkOut: null,
+          leaveReason: ''
+        } : e));
+        notify(`✓ ${emp.name} đã Check-in vào ca lúc ${nowStr}`);
+      };
+
+      // Xử lý Check-out
+      const handleCheckOut = (emp) => {
+        const nowStr = currentTime || '17:30';
+        setEmployees(prev => prev.map(e => e.id === emp.id ? {
+          ...e,
+          status: 'checked_out',
+          checkOut: nowStr
+        } : e));
+        notify(`✓ ${emp.name} đã Check-out tan ca lúc ${nowStr}`);
+      };
+
+      // Xử lý Báo nghỉ phép / Vắng mặt
+      const handleSubmitLeave = (e) => {
+        e.preventDefault();
+        const targetEmp = employees.find(emp => emp.id === leaveForm.empId);
+        if (!targetEmp) return;
+
+        const reasonText = leaveForm.reason.trim()
+          ? `${leaveForm.type}: ${leaveForm.reason}`
+          : `${leaveForm.type} (Đã ghi nhận)`;
+
+        setEmployees(prev => prev.map(emp => {
+          if (emp.id !== leaveForm.empId) return emp;
+          return {
+            ...emp,
+            status: 'leave',
+            checkIn: null,
+            checkOut: null,
+            leaveReason: reasonText,
+            aiNote: `AI đã cảnh báo thiếu người tại bộ phận ${emp.dept} & đề xuất nhân sự hỗ trợ`
+          };
+        }));
+
+        // Tự động đẩy thêm 1 đề xuất AI lên Dashboard nếu người nghỉ thuộc nhóm vận hành trọng yếu
+        const newAiAlert = {
+          id: `ai-leave-${Date.now()}`,
+          tag: 'Cảnh báo Vắng mặt',
+          urgency: 'Xử lý ngay',
+          title: `Bù đắp vị trí của ${targetEmp.name} (${targetEmp.dept}) do ${leaveForm.type.toLowerCase()}`,
+          reason: `AI đề xuất điều phối tạm nhân sự dự phòng từ nhóm CSKH/Hỗ trợ sang đảm bảo tiến độ ca làm việc hôm nay.`,
+          impact: 'Giữ nguyên 100% SLA vận hành',
+          done: false
+        };
+        setSuggestions(prev => [newAiAlert, ...prev]);
+
+        setShowLeaveModal(false);
+        setLeaveForm({ empId: 'NV05', type: 'Nghỉ phép năm', reason: '' });
+        notify(`Đã ghi nhận báo nghỉ cho ${targetEmp.name}. AI đã cập nhật phương án nhân sự thay thế!`);
+      };
+
+      // Xử lý duyệt đề xuất AI ở Dashboard
+      const handleApproveSuggestion = (id) => {
+        setSuggestions(prev => prev.map(item => item.id === id ? { ...item, done: true } : item));
+        notify('Đã duyệt lệnh tự động! Hệ thống đã gửi thông báo xuống bộ phận liên quan.');
+      };
+
+      // Xử lý điều chuyển kho
+      const handleTransferStock = (product) => {
+        if (product.suggestMove <= 0) return;
+        setProducts(prev => prev.map(p => {
+          if (p.id !== product.id) return p;
+          const move = p.suggestMove;
+          if (p.status === 'low_store') {
+            return {
+              ...p,
+              mainWarehouse: p.mainWarehouse - move,
+              storeQ1: p.storeQ1 + Math.round(move * 0.6),
+              storeQ3: p.storeQ3 + Math.round(move * 0.4),
+              status: 'healthy',
+              suggestMove: 0
+            };
+          }
+          if (p.status === 'low_ecom') {
+            return {
+              ...p,
+              mainWarehouse: p.mainWarehouse - move,
+              ecom: p.ecom + move,
+              status: 'healthy',
+              suggestMove: 0
+            };
+          }
+          return p;
+        }));
+        notify(`Đã tạo phiếu xuất kho điều chuyển ${product.suggestMove} "${product.name}" thành công!`);
+      };
+
+      const handleRunAiInventory = () => {
+        setAiOptimized(true);
+        notify('AI đã quét xong dữ liệu bán hàng 7 ngày qua và đề xuất phương án luân chuyển tối ưu.');
+      };
+
+      // Lọc sản phẩm
+      const filteredProducts = useMemo(() => {
+        return products.filter(p => {
+          const matchSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.id.toLowerCase().includes(searchQuery.toLowerCase());
+          if (!matchSearch) return false;
+          if (stockFilter === 'low') return p.status === 'low_store' || p.status === 'low_ecom';
+          if (stockFilter === 'overstock') return p.status === 'overstock';
+          if (stockFilter === 'healthy') return p.status === 'healthy';
+          return true;
+        });
+      }, [products, searchQuery, stockFilter]);
+
+      // Xử lý áp dụng kịch bản chia ca AI
+      const handleApplyScenario = () => {
+        if (scenario === 'megaday') {
+          setEmployees(prev => prev.map(emp => {
+            if (emp.dept === 'CSKH & Hỗ trợ' && emp.id !== 'NV14' && emp.status !== 'leave') {
+              return {
+                ...emp,
+                shift: 'Tăng cường Đóng gói (13h00 - 21h00)',
+                workload: 84,
+                aiNote: 'AI điều phối từ CSKH sang hỗ trợ Kho E-com'
+              };
+            }
+            if (emp.dept === 'Kho vận' && emp.status !== 'leave') {
+              return { ...emp, workload: 86, aiNote: 'Đã giảm tải nhờ nhân sự CSKH hỗ trợ' };
+            }
+            return emp;
+          }));
+          setShiftApplied(true);
+          notify('Đã kích hoạt lịch phân ca Mega Sale! Đã điều chuyển nhân sự CSKH sang hỗ trợ kho.');
+        } else {
+          setEmployees(INITIAL_EMPLOYEES);
+          setShiftApplied(false);
+          notify('Đã khôi phục lịch làm việc tiêu chuẩn ngày thường.');
+        }
+      };
+
+      // Thêm nhân sự mới
+      const handleAddEmployee = (e) => {
+        e.preventDefault();
+        if (!newEmp.name.trim() || !newEmp.role.trim()) return;
+        const created = {
+          id: `NV${employees.length + 1}`,
+          name: newEmp.name,
+          role: newEmp.role,
+          dept: newEmp.dept,
+          shift: newEmp.shift,
+          workload: 75,
+          kpi: 90,
+          status: 'not_checked_in',
+          checkIn: null,
+          checkOut: null,
+          leaveReason: '',
+          aiNote: 'Nhân sự mới - Sẵn sàng Check-in nhận ca'
+        };
+        setEmployees([created, ...employees]);
+        setNewEmp({ name: '', role: '', dept: 'Kho vận', shift: 'Hành chính (8h30 - 17h30)' });
+        setShowAddModal(false);
+        notify(`Đã thêm nhân sự "${created.name}" vào hệ thống.`);
+      };
+
+      const filteredEmployees = useMemo(() => {
+        return employees.filter(e => {
+          const matchDept = deptFilter === 'Tất cả' || e.dept === deptFilter;
+          if (!matchDept) return false;
+          if (attendanceFilter === 'working') return e.status === 'working';
+          if (attendanceFilter === 'not_checked_in') return e.status === 'not_checked_in';
+          if (attendanceFilter === 'leave') return e.status === 'leave';
+          return true;
+        });
+      }, [employees, deptFilter, attendanceFilter]);
+
+      return (
+        <div className="min-h-screen flex flex-col text-slate-800">
+          {/* TOP HEADER */}
+          <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+              {/* Brand */}
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+                  <Icons.Sparkles />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-slate-900 text-lg tracking-tight">NexOps AI</span>
+                    <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                      SME Edition
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500 hidden sm:block">Quản trị Vận hành E-Commerce & Chuỗi Bán Lẻ</p>
+                </div>
+              </div>
+
+              {/* Navigation Tabs */}
+              <nav className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">
+                <button
+                  onClick={() => setActiveTab('dashboard')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                    activeTab === 'dashboard' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icons.Dashboard />
+                  <span>Tổng quan AI</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('inventory')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                    activeTab === 'inventory' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icons.Box />
+                  <span>Kho vận & Chuỗi</span>
+                </button>
+                <button
+                  onClick={() => setActiveTab('hr')}
+                  className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition cursor-pointer ${
+                    activeTab === 'hr' ? 'bg-white text-indigo-600 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  <Icons.Users />
+                  <span>Nhân sự & Chấm công ({employees.length})</span>
+                </button>
+              </nav>
+
+              {/* Profile & Live Clock */}
+              <div className="hidden md:flex items-center gap-3">
+                <div className="text-right">
+                  <p className="text-xs font-semibold text-slate-800">Chị Nhi (CEO) • {currentTime}</p>
+                  <p className="text-[11px] text-emerald-600 font-medium">
+                    ● Đang làm việc: {attendanceStats.working}/{employees.length} nhân sự
+                  </p>
+                </div>
+                <div className="w-9 h-9 rounded-full bg-slate-800 text-white font-semibold text-sm flex items-center justify-center">
+                  N
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* MAIN CONTENT */}
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+            
+            {/* ==================== TAB 1: DASHBOARD ==================== */}
+            {activeTab === 'dashboard' && (
+              <div className="space-y-6">
+                {/* Banner chào mừng */}
+                <div className="bg-gradient-to-r from-indigo-600 to-slate-900 rounded-2xl p-6 text-white flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
+                  <div>
+                    <p className="text-indigo-200 text-xs font-semibold uppercase tracking-wider mb-1">Trợ lý Điều hành Doanh nghiệp SME</p>
+                    <h1 className="text-xl sm:text-2xl font-bold">Xin chào chị Nhi, hệ thống vận hành hôm nay đạt 94% tối ưu</h1>
+                    <p className="text-sm text-slate-300 mt-1">
+                      Hiện có <strong>{attendanceStats.working}/{employees.length} nhân sự</strong> đã Check-in làm việc ({attendanceStats.leave} nghỉ phép). AI đã tổng hợp dữ liệu đa kênh để đưa ra các đề xuất bên dưới.
+                    </p>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => setActiveTab('inventory')}
+                      className="px-4 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-sm font-medium backdrop-blur transition cursor-pointer"
+                    >
+                      Kiểm tra Kho chuỗi
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('hr')}
+                      className="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-sm font-semibold shadow-sm transition cursor-pointer"
+                    >
+                      Chấm công & Nhân sự
+                    </button>
+                  </div>
+                </div>
+
+                {/* 4 KPI CARDS */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p className="text-xs font-medium text-slate-500">Doanh thu Đa kênh (Tháng này)</p>
+                    <div className="flex items-baseline justify-between mt-2">
+                      <h3 className="text-2xl font-bold text-slate-900">1.48 Tỷ</h3>
+                      <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">+18.4%</span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-2">62% E-commerce • 38% Chuỗi 3 cửa hàng</p>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p className="text-xs font-medium text-slate-500">Tỷ lệ giao đơn đúng hạn (SLA)</p>
+                    <div className="flex items-baseline justify-between mt-2">
+                      <h3 className="text-2xl font-bold text-slate-900">98.2%</h3>
+                      <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">+6.5% nhờ AI</span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-2">Thời gian đóng gói TB giảm còn 14 phút</p>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <p className="text-xs font-medium text-slate-500">Độ chính xác Tồn kho Chuỗi</p>
+                    <div className="flex items-baseline justify-between mt-2">
+                      <h3 className="text-2xl font-bold text-slate-900">99.1%</h3>
+                      <span className="text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">2 cảnh báo</span>
+                    </div>
+                    <p className="text-xs text-slate-400 mt-2">Giảm 32% lượng hàng tồn đọng tại kho tổng</p>
+                  </div>
+
+                  <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm cursor-pointer hover:border-indigo-300 transition" onClick={() => setActiveTab('hr')}>
+                    <p className="text-xs font-medium text-slate-500">Quân số đi làm hôm nay</p>
+                    <div className="flex items-baseline justify-between mt-2">
+                      <h3 className="text-2xl font-bold text-slate-900">{attendanceStats.working}/{employees.length}</h3>
+                      <span className="text-xs font-semibold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-full">{attendanceStats.leave} nghỉ phép</span>
+                    </div>
+                    <p className="text-xs text-indigo-600 font-medium mt-2">Bấm để xem Check-in / Vắng mặt →</p>
+                  </div>
+                </div>
+
+                {/* MAIN GRID: AI RECOMMENDATIONS + BEFORE/AFTER COMPARISON */}
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Cột trái: AI Đề xuất hành động (Chiếm 2 cột) */}
+                  <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <div className="flex items-center gap-2">
+                        <span className="p-1.5 bg-indigo-50 text-indigo-600 rounded-lg"><Icons.Bolt /></span>
+                        <div>
+                          <h2 className="font-bold text-slate-900 text-base">AI Đề xuất Hành động Hôm nay</h2>
+                          <p className="text-xs text-slate-500">Các quyết định vận hành được AI tính toán tự động — chỉ cần 1 chạm để duyệt</p>
+                        </div>
+                      </div>
+                      <span className="text-xs font-semibold text-slate-500">
+                        Đã duyệt {suggestions.filter(s => s.done).length}/{suggestions.length}
+                      </span>
+                    </div>
+
+                    <div className="space-y-3">
+                      {suggestions.map(item => (
+                        <div
+                          key={item.id}
+                          className={`p-4 rounded-xl border transition ${
+                            item.done ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-white border-slate-200 hover:border-indigo-300'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-700">
+                                  {item.tag}
+                                </span>
+                                <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-700">
+                                  {item.urgency}
+                                </span>
+                                <span className="text-[11px] font-semibold text-emerald-600">
+                                  • {item.impact}
+                                </span>
+                              </div>
+                              <h3 className="font-semibold text-slate-900 text-sm">{item.title}</h3>
+                              <p className="text-xs text-slate-500 leading-relaxed">{item.reason}</p>
+                            </div>
+
+                            <div className="shrink-0">
+                              {item.done ? (
+                                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-semibold">
+                                  <Icons.Check /> Đã thực thi
+                                </span>
+                              ) : (
+                                <button
+                                  onClick={() => handleApproveSuggestion(item.id)}
+                                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                                >
+                                  <span>Duyệt tự động</span>
+                                  <Icons.ArrowRight />
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Cột phải: Hiệu quả Tái cấu trúc Trước & Sau AI */}
+                  <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between">
+                    <div>
+                      <h2 className="font-bold text-slate-900 text-base">Hiệu quả Tái cấu trúc Bộ máy</h2>
+                      <p className="text-xs text-slate-500 mt-0.5">So sánh trước và sau khi áp dụng AI cho quy mô 20 nhân sự</p>
+
+                      <div className="mt-6 space-y-5">
+                        <div>
+                          <div className="flex justify-between text-xs font-medium mb-1.5">
+                            <span className="text-slate-600">Thời gian tổng hợp báo cáo kho & sàn</span>
+                            <span className="font-bold text-emerald-600">Giảm 85%</span>
+                          </div>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                              <span className="w-12">Trước:</span>
+                              <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div className="bg-slate-400 h-full w-[90%]"></div>
+                              </div>
+                              <span>3.5h/ngày</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-indigo-600 font-medium">
+                              <span className="w-12">Sau AI:</span>
+                              <div className="flex-1 bg-indigo-50 h-2 rounded-full overflow-hidden">
+                                <div className="bg-indigo-600 h-full w-[15%]"></div>
+                              </div>
+                              <span>20 phút</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs font-medium mb-1.5">
+                            <span className="text-slate-600">Tỷ lệ đứt hàng tại cửa hàng chuỗi</span>
+                            <span className="font-bold text-emerald-600">Giảm 72%</span>
+                          </div>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                              <span className="w-12">Trước:</span>
+                              <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div className="bg-slate-400 h-full w-[75%]"></div>
+                              </div>
+                              <span>14% SKU</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-emerald-600 font-medium">
+                              <span className="w-12">Sau AI:</span>
+                              <div className="flex-1 bg-emerald-50 h-2 rounded-full overflow-hidden">
+                                <div className="bg-emerald-500 h-full w-[20%]"></div>
+                              </div>
+                              <span>3.8% SKU</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div>
+                          <div className="flex justify-between text-xs font-medium mb-1.5">
+                            <span className="text-slate-600">Năng suất xử lý đơn / nhân sự kho</span>
+                            <span className="font-bold text-emerald-600">Tăng 38%</span>
+                          </div>
+                          <div className="space-y-1.5">
+                            <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                              <span className="w-12">Trước:</span>
+                              <div className="flex-1 bg-slate-100 h-2 rounded-full overflow-hidden">
+                                <div className="bg-slate-400 h-full w-[60%]"></div>
+                              </div>
+                              <span>95 đơn</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-[11px] text-indigo-600 font-medium">
+                              <span className="w-12">Sau AI:</span>
+                              <div className="flex-1 bg-indigo-50 h-2 rounded-full overflow-hidden">
+                                <div className="bg-indigo-600 h-full w-[92%]"></div>
+                              </div>
+                              <span>132 đơn</span>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mt-6 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                      <strong className="text-slate-800">Kết luận tái cấu trúc:</strong> Không cần tuyển thêm nhân sự khi mở rộng thêm 2 chi nhánh chuỗi mới nhờ tự động hóa điều phối.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 2: KHO VẬN & PHÂN PHỐI CHUỖI ==================== */}
+            {activeTab === 'inventory' && (
+              <div className="space-y-6">
+                {/* Thanh công cụ & AI Optimizer */}
+                <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                  <div>
+                    <h1 className="text-lg font-bold text-slate-900">Quản lý Tồn kho Đa kênh & Phân phối Chuỗi</h1>
+                    <p className="text-xs text-slate-500 mt-0.5">Đồng bộ thời gian thực giữa Kho Tổng, Sàn TMĐT (Shopee/TikTok) và 3 Chi nhánh cửa hàng</p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      onClick={handleRunAiInventory}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                    >
+                      <Icons.Sparkles />
+                      <span>{aiOptimized ? 'AI Đã phân tích tối ưu' : 'Chạy AI Dự báo & Cân bằng kho'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bộ lọc & Tìm kiếm */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="relative flex-1 max-w-md">
+                    <span className="absolute left-3.5 top-2.5 text-slate-400"><Icons.Search /></span>
+                    <input
+                      type="text"
+                      placeholder="Tìm theo tên sản phẩm hoặc mã SKU..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200">
+                    {[
+                      { id: 'all', label: 'Tất cả (6)' },
+                      { id: 'low', label: 'Cần bổ sung gấp' },
+                      { id: 'overstock', label: 'Tồn chậm' },
+                      { id: 'healthy', label: 'Ổn định' }
+                    ].map(tab => (
+                      <button
+                        key={tab.id}
+                        onClick={() => setStockFilter(tab.id)}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer ${
+                          stockFilter === tab.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {tab.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Bảng tồn kho chi tiết */}
+                <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                          <th className="py-3.5 px-4">Sản phẩm / SKU</th>
+                          <th className="py-3.5 px-3 text-center">Kho Tổng</th>
+                          <th className="py-3.5 px-3 text-center">Kênh E-Com</th>
+                          <th className="py-3.5 px-3 text-center">CN Quận 1</th>
+                          <th className="py-3.5 px-3 text-center">CN Quận 3</th>
+                          <th className="py-3.5 px-3 text-center">CN Thủ Đức</th>
+                          <th className="py-3.5 px-4">Trạng thái AI</th>
+                          <th className="py-3.5 px-4 text-right">Hành động</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100 text-sm">
+                        {filteredProducts.map(p => (
+                          <tr key={p.id} className="hover:bg-slate-50/80 transition">
+                            <td className="py-3.5 px-4">
+                              <p className="font-semibold text-slate-900">{p.name}</p>
+                              <p className="text-xs text-slate-400">{p.id} • {p.category}</p>
+                            </td>
+                            <td className="py-3.5 px-3 text-center font-semibold text-slate-700">{p.mainWarehouse}</td>
+                            <td className="py-3.5 px-3 text-center">
+                              <span className={`px-2 py-0.5 rounded-md font-medium text-xs ${p.status === 'low_ecom' ? 'bg-rose-50 text-rose-700 font-bold' : 'text-slate-700'}`}>
+                                {p.ecom}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-3 text-center">
+                              <span className={`px-2 py-0.5 rounded-md font-medium text-xs ${p.storeQ1 < 20 ? 'bg-rose-50 text-rose-700 font-bold' : 'text-slate-700'}`}>
+                                {p.storeQ1}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-3 text-center">
+                              <span className={`px-2 py-0.5 rounded-md font-medium text-xs ${p.storeQ3 < 20 ? 'bg-rose-50 text-rose-700 font-bold' : 'text-slate-700'}`}>
+                                {p.storeQ3}
+                              </span>
+                            </td>
+                            <td className="py-3.5 px-3 text-center text-slate-700 text-xs font-medium">{p.storeTD}</td>
+                            <td className="py-3.5 px-4">
+                              {p.status === 'low_store' && (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+                                  <Icons.Alert /> Chuỗi sắp hết
+                                </span>
+                              )}
+                              {p.status === 'low_ecom' && (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-full">
+                                  <Icons.Alert /> Sàn sắp hết
+                                </span>
+                              )}
+                              {p.status === 'overstock' && (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">
+                                  Tồn chậm trên sàn
+                                </span>
+                              )}
+                              {p.status === 'healthy' && (
+                                <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full">
+                                  <Icons.Check /> Cân bằng tốt
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              {p.suggestMove > 0 ? (
+                                <button
+                                  onClick={() => handleTransferStock(p)}
+                                  className="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                                >
+                                  Điều chuyển +{p.suggestMove}
+                                </button>
+                              ) : p.status === 'overstock' ? (
+                                <button
+                                  onClick={() => notify(`Đã tạo chiến dịch Flash Sale xả tồn cho "${p.name}" trên TikTok Shop!`)}
+                                  className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition cursor-pointer"
+                                >
+                                  Tạo Combo Xả
+                                </button>
+                              ) : (
+                                <span className="text-xs text-slate-400">Không cần thao tác</span>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ==================== TAB 3: QUẢN TRỊ NHÂN SỰ, CHẤM CÔNG & NGHỈ PHÉP ==================== */}
+            {activeTab === 'hr' && (
+              <div className="space-y-6">
+                {/* 4 Thẻ thống kê Chấm công & Quân số hôm nay */}
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div
+                    onClick={() => setAttendanceFilter('all')}
+                    className={`bg-white p-4 rounded-2xl border shadow-sm cursor-pointer transition ${attendanceFilter === 'all' ? 'border-indigo-500 ring-1 ring-indigo-500' : 'border-slate-200 hover:border-slate-300'}`}
+                  >
+                    <p className="text-xs font-medium text-slate-500">Tổng nhân sự hệ thống</p>
+                    <div className="flex items-baseline justify-between mt-1.5">
+                      <h3 className="text-2xl font-bold text-slate-900">{employees.length}</h3>
+                      <span className="text-[11px] font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">5 phòng ban</span>
+                    </div>
+                  </div>
+
+                  <div
+                    onClick={() => setAttendanceFilter('working')}
+                    className={`bg-white p-4 rounded-2xl border shadow-sm cursor-pointer transition ${attendanceFilter === 'working' ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-slate-200 hover:border-slate-300'}`}
+                  >
+                    <p className="text-xs font-medium text-slate-500">Đang làm việc (Đã Check-in)</p>
+                    <div className="flex items-baseline justify-between mt-1.5">
+                      <h3 className="text-2xl font-bold text-emerald-600">{attendanceStats.working}</h3>
+                      <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">
+                        {Math.round((attendanceStats.working / employees.length) * 100)}% quân số
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    onClick={() => setAttendanceFilter('not_checked_in')}
+                    className={`bg-white p-4 rounded-2xl border shadow-sm cursor-pointer transition ${attendanceFilter === 'not_checked_in' ? 'border-amber-500 ring-1 ring-amber-500' : 'border-slate-200 hover:border-slate-300'}`}
+                  >
+                    <p className="text-xs font-medium text-slate-500">Chưa vào ca / Chờ Check-in</p>
+                    <div className="flex items-baseline justify-between mt-1.5">
+                      <h3 className="text-2xl font-bold text-amber-600">{attendanceStats.notCheckedIn}</h3>
+                      <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Ca chiều / Tối</span>
+                    </div>
+                  </div>
+
+                  <div
+                    onClick={() => setAttendanceFilter('leave')}
+                    className={`bg-white p-4 rounded-2xl border shadow-sm cursor-pointer transition ${attendanceFilter === 'leave' ? 'border-rose-500 ring-1 ring-rose-500' : 'border-slate-200 hover:border-slate-300'}`}
+                  >
+                    <p className="text-xs font-medium text-slate-500">Nghỉ phép / Vắng mặt</p>
+                    <div className="flex items-baseline justify-between mt-1.5">
+                      <h3 className="text-2xl font-bold text-rose-600">{attendanceStats.leave}</h3>
+                      <span className="text-[11px] font-semibold text-rose-700 bg-rose-50 px-2 py-0.5 rounded-full">Có lý do</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Công cụ AI Mô phỏng kịch bản phân ca & Thao tác nhanh */}
+                <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="px-2.5 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold">AI Workforce & Attendance</span>
+                        <h1 className="text-lg font-bold text-slate-900">Điều phối Nhân sự, Chấm công & Báo nghỉ</h1>
+                      </div>
+                      <p className="text-xs text-slate-500 mt-1">
+                        Quản lý Check-in/Check-out trực tiếp, ghi nhận vắng mặt và tự động điều phối nhân sự bù đắp
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <button
+                        onClick={() => setShowLeaveModal(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition cursor-pointer"
+                      >
+                        <Icons.CalendarOff /> Báo nghỉ / Vắng mặt
+                      </button>
+
+                      <button
+                        onClick={() => setShowAddModal(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+                      >
+                        <Icons.Plus /> Thêm nhân sự
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Thanh mô phỏng kịch bản Sale */}
+                  <div className="mt-4 pt-4 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-center gap-2 text-xs text-slate-600">
+                      <span className="font-semibold text-indigo-600">Mô phỏng kịch bản tải việc:</span>
+                      <select
+                        value={scenario}
+                        onChange={(e) => setScenario(e.target.value)}
+                        className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="normal">Ngày vận hành tiêu chuẩn (100% đơn)</option>
+                        <option value="megaday">Ngày Sale Đôi 12.12 (Đơn E-com tăng 250%)</option>
+                      </select>
+                    </div>
+
+                    <button
+                      onClick={handleApplyScenario}
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition cursor-pointer"
+                    >
+                      {scenario === 'megaday' ? 'Áp dụng AI Điều phối Ca Sale' : 'Đặt lại Ca tiêu chuẩn'}
+                    </button>
+                  </div>
+
+                  {scenario === 'megaday' && (
+                    <div className="mt-4 p-4 rounded-xl bg-indigo-50 border border-indigo-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div className="text-xs text-indigo-900">
+                        <strong>Phân tích của AI cho ngày Sale Đôi:</strong> Bộ phận Kho vận sẽ quá tải (+145% công suất), trong khi bộ phận CSKH chỉ dùng 62% tải nhờ Chatbot AI trả lời tự động.
+                        <span className="block mt-1 text-indigo-700">
+                          → Đề xuất: Luân chuyển tạm thời nhân sự CSKH sang hỗ trợ đóng gói ca chiều.
+                        </span>
+                      </div>
+                      {shiftApplied && (
+                        <span className="shrink-0 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-semibold">
+                          ✓ Đã cập nhật bảng phân ca
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Bộ lọc phòng ban */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap gap-1.5">
+                    {['Tất cả', 'Vận hành E-com', 'Kho vận', 'Bán hàng chuỗi', 'CSKH & Hỗ trợ', 'Kế toán & Hành chính'].map(dept => (
+                      <button
+                        key={dept}
+                        onClick={() => setDeptFilter(dept)}
+                        className={`px-3.5 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
+                          deptFilter === dept
+                            ? 'bg-indigo-600 text-white shadow-sm'
+                            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        {dept}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs text-slate-500">Hiển thị <strong>{filteredEmployees.length}</strong> nhân sự</p>
+                </div>
+
+                {/* Danh sách thẻ nhân sự kèm nút Check-in / Check-out */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {filteredEmployees.map(emp => (
+                    <div
+                      key={emp.id}
+                      className={`bg-white p-5 rounded-2xl border shadow-sm transition flex flex-col justify-between ${
+                        emp.status === 'leave' ? 'border-rose-200 bg-rose-50/20' : 'border-slate-200 hover:border-indigo-200'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center shrink-0 ${
+                              emp.status === 'working'
+                                ? 'bg-emerald-100 text-emerald-700'
+                                : emp.status === 'leave'
+                                ? 'bg-rose-100 text-rose-700'
+                                : 'bg-slate-100 text-slate-700'
+                            }`}>
+                              {emp.name.split(' ').pop().charAt(0)}
+                            </div>
+                            <div>
+                              <h3 className="font-bold text-slate-900 text-sm">{emp.name}</h3>
+                              <p className="text-xs text-slate-500">{emp.role}</p>
+                            </div>
+                          </div>
+                          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                            {emp.dept}
+                          </span>
+                        </div>
+
+                        {/* Khu vực trạng thái chấm công & Nút Check-in/Check-out */}
+                        <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between gap-2">
+                          <div>
+                            {emp.status === 'working' && (
+                              <div>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700">
+                                  <span className="w-2 h-2 rounded-full bg-emerald-500"></span> Đang làm việc
+                                </span>
+                                <p className="text-[11px] text-slate-500 mt-0.5">Vào ca lúc <strong>{emp.checkIn}</strong></p>
+                              </div>
+                            )}
+                            {emp.status === 'not_checked_in' && (
+                              <div>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
+                                  <span className="w-2 h-2 rounded-full bg-amber-500"></span> Chưa Check-in
+                                </span>
+                                <p className="text-[11px] text-slate-500 mt-0.5">Chờ nhận ca</p>
+                              </div>
+                            )}
+                            {emp.status === 'checked_out' && (
+                              <div>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-slate-600">
+                                  <span className="w-2 h-2 rounded-full bg-slate-400"></span> Đã tan ca
+                                </span>
+                                <p className="text-[11px] text-slate-500 mt-0.5">{emp.checkIn} → <strong>{emp.checkOut}</strong></p>
+                              </div>
+                            )}
+                            {emp.status === 'leave' && (
+                              <div>
+                                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-700">
+                                  <span className="w-2 h-2 rounded-full bg-rose-500"></span> Nghỉ phép / Vắng mặt
+                                </span>
+                                <p className="text-[11px] text-rose-600 mt-0.5 line-clamp-1">{emp.leaveReason}</p>
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Nút thao tác chấm công */}
+                          <div className="shrink-0">
+                            {(emp.status === 'not_checked_in' || emp.status === 'checked_out' || emp.status === 'leave') ? (
+                              <button
+                                onClick={() => handleCheckIn(emp)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold shadow-xs transition cursor-pointer"
+                              >
+                                <Icons.LogIn /> Check-in
+                              </button>
+                            ) : (
+                              <button
+                                onClick={() => handleCheckOut(emp)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-semibold shadow-xs transition cursor-pointer"
+                              >
+                                <Icons.LogOut /> Check-out
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2 text-xs">
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Ca đăng ký:</span>
+                            <span className={`font-medium ${emp.shift.includes('Tăng cường') ? 'text-indigo-600 font-bold' : 'text-slate-800'}`}>
+                              {emp.shift}
+                            </span>
+                          </div>
+
+                          <div>
+                            <div className="flex justify-between mb-1">
+                              <span className="text-slate-500">Mức độ tải việc:</span>
+                              <span className={`font-semibold ${emp.workload > 90 ? 'text-rose-600' : 'text-slate-800'}`}>
+                                {emp.workload}%
+                              </span>
+                            </div>
+                            <div className="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
+                              <div
+                                className={`h-full rounded-full ${emp.workload > 90 ? 'bg-rose-500' : emp.workload > 80 ? 'bg-indigo-600' : 'bg-emerald-500'}`}
+                                style={{ width: `${emp.workload}%` }}
+                              ></div>
+                            </div>
+                          </div>
+
+                          <div className="flex justify-between">
+                            <span className="text-slate-500">Điểm KPI tháng:</span>
+                            <span className="font-bold text-emerald-600">{emp.kpi}/100 điểm</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="mt-3.5 p-2.5 rounded-xl bg-slate-50 text-[11px] text-slate-600 flex items-start gap-1.5">
+                        <span className="text-indigo-600 font-bold">AI:</span>
+                        <span>{emp.aiNote}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </main>
+
+          {/* FOOTER */}
+          <footer className="bg-white border-t border-slate-200 py-4 mt-8">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2">
+              <p>© 2026 NexOps AI — Bản trình diễn giải pháp tái cấu trúc vận hành ứng dụng AI cho doanh nghiệp SME</p>
+              <p>Dữ liệu mô phỏng phục vụ phiên làm việc trực tiếp</p>
+            </div>
+          </footer>
+
+          {/* MODAL BÁO NGHỈ PHÉP / VẮNG MẶT */}
+          {showLeaveModal && (
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+                <div className="flex items-center gap-2 text-rose-600">
+                  <Icons.CalendarOff />
+                  <h3 className="text-lg font-bold text-slate-900">Ghi nhận Nghỉ phép / Vắng mặt</h3>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Hệ thống sẽ cập nhật quân số thực tế và để AI tự động đề xuất nhân sự hỗ trợ thay thế.
+                </p>
+
+                <form onSubmit={handleSubmitLeave} className="mt-4 space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Chọn nhân sự báo nghỉ</label>
+                    <select
+                      value={leaveForm.empId}
+                      onChange={e => setLeaveForm({ ...leaveForm, empId: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:border-indigo-500"
+                    >
+                      {employees.map(emp => (
+                        <option key={emp.id} value={emp.id}>
+                          {emp.name} — {emp.dept} ({emp.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Loại hình vắng mặt</label>
+                    <select
+                      value={leaveForm.type}
+                      onChange={e => setLeaveForm({ ...leaveForm, type: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="Nghỉ phép năm">Nghỉ phép năm (Có kế hoạch)</option>
+                      <option value="Nghỉ ốm / Đột xuất">Nghỉ ốm / Đột xuất</option>
+                      <option value="Công tác ngoài / Gặp đối tác">Vắng mặt tại văn phòng (Đi công tác/gặp đối tác)</option>
+                      <option value="Nghỉ việc riêng">Nghỉ việc riêng không hưởng lương</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Ghi chú / Lý do chi tiết</label>
+                    <input
+                      type="text"
+                      placeholder="Ví dụ: Xin nghỉ buổi chiều đi khám bệnh..."
+                      value={leaveForm.reason}
+                      onChange={e => setLeaveForm({ ...leaveForm, reason: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowLeaveModal(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Hủy bỏ
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                    >
+                      Xác nhận Báo nghỉ
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* MODAL THÊM NHÂN SỰ */}
+          {showAddModal && (
+            <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl">
+                <h3 className="text-lg font-bold text-slate-900">Thêm Nhân sự Mới</h3>
+                <p className="text-xs text-slate-500 mt-0.5">AI sẽ tự động phân bổ định mức KPI và ca làm việc phù hợp</p>
+
+                <form onSubmit={handleAddEmployee} className="mt-4 space-y-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Họ và tên nhân sự</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ví dụ: Nguyễn Minh Anh"
+                      value={newEmp.name}
+                      onChange={e => setNewEmp({ ...newEmp, name: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Vị trí / Chức danh</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ví dụ: Chuyên viên Điều phối Đơn hàng"
+                      value={newEmp.role}
+                      onChange={e => setNewEmp({ ...newEmp, role: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-indigo-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Phòng ban</label>
+                    <select
+                      value={newEmp.dept}
+                      onChange={e => setNewEmp({ ...newEmp, dept: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="Vận hành E-com">Vận hành E-com</option>
+                      <option value="Kho vận">Kho vận</option>
+                      <option value="Bán hàng chuỗi">Bán hàng chuỗi</option>
+                      <option value="CSKH & Hỗ trợ">CSKH & Hỗ trợ</option>
+                      <option value="Kế toán & Hành chính">Kế toán & Hành chính</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">Ca làm việc mặc định</label>
+                    <select
+                      value={newEmp.shift}
+                      onChange={e => setNewEmp({ ...newEmp, shift: e.target.value })}
+                      className="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value="Hành chính (8h30 - 17h30)">Hành chính (8h30 - 17h30)</option>
+                      <option value="Ca sáng (8h00 - 17h00)">Ca sáng (8h00 - 17h00)</option>
+                      <option value="Ca chiều (13h00 - 21h30)">Ca chiều (13h00 - 21h30)</option>
+                    </select>
+                  </div>
+
+                  <div className="flex justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowAddModal(false)}
+                      className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Hủy bỏ
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm cursor-pointer"
+                    >
+                      Lưu nhân sự
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          )}
+
+          {/* TOAST NOTIFICATION */}
+          {toast && (
+            <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-xs font-medium animate-toast max-w-md">
+              <span className="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
+                <Icons.Check />
+              </span>
+              <span>{toast}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
